@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ResearchBot — AI Research Agent</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet" />
+</head>
+<body>
+
+<div id="wrapper">
+
+  <!-- ═══ SIDEBAR ═══════════════════════════════════════════════════════════ -->
+  <nav id="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon"><i class="bi bi-cpu-fill"></i></div>
+      <div>
+        <div class="brand-name">ResearchBot</div>
+        <div class="brand-sub">IBM Watsonx.ai</div>
+      </div>
+    </div>
+
+    <div class="sidebar-section-label">WORKSPACE</div>
+    <ul class="sidebar-nav">
+      <li><a href="#" class="sidebar-link active" data-panel="chat" onclick="switchPanel(event,'chat')">
+        <span class="link-icon"><i class="bi bi-chat-dots-fill"></i></span>
+        <span class="link-text">Research Chat</span>
+        <span class="link-badge" id="nav-badge-chat"></span>
+      </a></li>
+      <li><a href="#" class="sidebar-link" data-panel="papers" onclick="switchPanel(event,'papers')">
+        <span class="link-icon"><i class="bi bi-file-earmark-pdf-fill"></i></span>
+        <span class="link-text">Papers</span>
+        <span class="link-badge" id="nav-badge-papers">0</span>
+      </a></li>
+    </ul>
+
+    <div class="sidebar-section-label">TOOLS</div>
+    <ul class="sidebar-nav">
+      <li><a href="#" class="sidebar-link" data-panel="review" onclick="switchPanel(event,'review')">
+        <span class="link-icon"><i class="bi bi-journal-text"></i></span>
+        <span class="link-text">Literature Review</span>
+      </a></li>
+      <li><a href="#" class="sidebar-link" data-panel="citations" onclick="switchPanel(event,'citations')">
+        <span class="link-icon"><i class="bi bi-bookmark-star-fill"></i></span>
+        <span class="link-text">Citations</span>
+        <span class="link-badge" id="nav-badge-citations">0</span>
+      </a></li>
+      <li><a href="#" class="sidebar-link" data-panel="notes" onclick="switchPanel(event,'notes')">
+        <span class="link-icon"><i class="bi bi-sticky-fill"></i></span>
+        <span class="link-text">Notes</span>
+        <span class="link-badge" id="nav-badge-notes">0</span>
+      </a></li>
+      <li><a href="#" class="sidebar-link" data-panel="report" onclick="switchPanel(event,'report')">
+        <span class="link-icon"><i class="bi bi-file-earmark-bar-graph-fill"></i></span>
+        <span class="link-text">Report Generator</span>
+      </a></li>
+      <li><a href="#" class="sidebar-link" data-panel="analytics" onclick="switchPanel(event,'analytics')">
+        <span class="link-icon"><i class="bi bi-bar-chart-fill"></i></span>
+        <span class="link-text">Analytics</span>
+      </a></li>
+    </ul>
+
+    <div class="sidebar-footer">
+      <div class="model-badge">
+        <i class="bi bi-lightning-charge-fill"></i>
+        <span>llama-3-3-70b-instruct</span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ═══ MAIN ═════════════════════════════════════════════════════════════ -->
+  <div id="main-content">
+
+    <!-- Top Bar -->
+    <header class="topbar">
+      <button class="topbar-btn" id="sidebarToggle" onclick="toggleSidebar()" title="Toggle sidebar">
+        <i class="bi bi-layout-sidebar"></i>
+      </button>
+      <div class="topbar-title">
+        <span id="panelTitle">Research Chat</span>
+        <span class="topbar-subtitle" id="panelSubtitle">Ask questions, analyse papers, generate insights</span>
+      </div>
+      <div class="topbar-actions">
+        <div class="status-dot" id="statusDot" title="Model online"></div>
+        <span class="topbar-btn-label" id="statusLabel">Online</span>
+        <button class="topbar-btn ms-2" id="clearBtn" onclick="clearChat()" title="Clear conversation">
+          <i class="bi bi-arrow-counterclockwise"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         PANEL: CHAT
+    ═══════════════════════════════════════════════════════════════ -->
+    <div id="panel-chat" class="panel panel-chat active">
+      <div id="chatMessages" class="chat-messages"></div>
+
+      <div class="chat-input-wrap">
+        <div class="chat-quick-actions" id="quickActions">
+          <button class="quick-btn" onclick="quickPrompt('Summarise all uploaded papers with key findings')"><i class="bi bi-file-text"></i> Summarise Papers</button>
+          <button class="quick-btn" onclick="quickPrompt('What are the research gaps in the uploaded papers?')"><i class="bi bi-search"></i> Find Gaps</button>
+          <button class="quick-btn" onclick="quickPrompt('Suggest 3 testable hypotheses based on the evidence in the papers')"><i class="bi bi-lightbulb"></i> Hypotheses</button>
+          <button class="quick-btn" onclick="quickPrompt('Compare the methodologies used across the uploaded papers')"><i class="bi bi-diagram-3"></i> Compare Methods</button>
+          <button class="quick-btn" onclick="quickPrompt('What are the key contributions of each paper?')"><i class="bi bi-stars"></i> Key Contributions</button>
+        </div>
+        <div class="chat-input-box">
+          <textarea id="chatInput" class="chat-textarea" rows="1"
+            placeholder="Ask a research question, request a summary, analyse a paper…"
+            onkeydown="handleEnter(event)" oninput="autoGrow(this)"></textarea>
+          <button class="send-btn" id="sendBtn" onclick="sendMessage()">
+            <i class="bi bi-send-fill"></i>
+          </button>
+        </div>
+        <div class="chat-hint">Press <kbd>Enter</kbd> to send · <kbd>Shift+Enter</kbd> for new line</div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         PANEL: PAPERS
+    ═══════════════════════════════════════════════════════════════ -->
+    <div id="panel-papers" class="panel panel-scroll">
+      <div class="panel-inner">
+
+        <div class="panel-header-row">
+          <div>
+            <h2 class="panel-title">Paper Management</h2>
+            <p class="panel-desc">Upload PDFs and run AI-powered analyses</p>
+          </div>
+          <button class="btn-outline-act" onclick="loadPapers()"><i class="bi bi-arrow-clockwise me-1"></i>Refresh</button>
+        </div>
+
+        <div class="two-col-layout">
+          <!-- Upload -->
+          <div class="col-form">
+            <div class="tool-card">
+              <div class="tool-card-header"><i class="bi bi-cloud-upload-fill me-2"></i>Upload Paper</div>
+              <div class="tool-card-body">
+                <div id="dropZone" class="drop-zone" onclick="document.getElementById('pdfFile').click()"
+                     ondrop="handleDrop(event)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)">
+                  <div class="drop-zone-icon"><i class="bi bi-file-earmark-pdf"></i></div>
+                  <div class="drop-zone-text">Drop PDF here or <span class="drop-zone-link">browse</span></div>
+                  <div class="drop-zone-hint">Supports PDF up to 16 MB</div>
+                </div>
+                <input type="file" id="pdfFile" accept=".pdf" class="d-none" onchange="previewFile(this)" />
+
+                <div id="filePreview" class="file-preview d-none">
+                  <i class="bi bi-file-earmark-pdf-fill text-danger"></i>
+                  <span id="filePreviewName"></span>
+                  <span id="filePreviewSize" class="text-muted ms-1"></span>
+                </div>
+
+                <div class="meta-grid">
+                  <div class="meta-field full-width">
+                    <label>Paper Title</label>
+                    <input type="text" id="paperTitle" class="field-input" placeholder="Auto-detected if left blank" />
+                  </div>
+                  <div class="meta-field full-width">
+                    <label>Authors</label>
+                    <input type="text" id="paperAuthors" class="field-input" placeholder="e.g. Vaswani et al." />
+                  </div>
+                  <div class="meta-field">
+                    <label>Year</label>
+                    <input type="text" id="paperYear" class="field-input" placeholder="2024" />
+                  </div>
+                  <div class="meta-field">
+                    <label>Journal / Conference</label>
+                    <input type="text" id="paperJournal" class="field-input" placeholder="NeurIPS" />
+                  </div>
+                </div>
+
+                <button class="btn-primary-act w-100 mt-3" onclick="uploadPaper()" id="uploadBtn">
+                  <i class="bi bi-upload me-2"></i>Upload &amp; Analyse
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Paper List -->
+          <div class="col-list">
+            <div class="tool-card h-full">
+              <div class="tool-card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-collection-fill me-2"></i>Uploaded Papers</span>
+                <span class="counter-badge" id="papersCount">0 papers</span>
+              </div>
+              <div class="tool-card-body paper-list-body" id="papersList">
+                <div class="empty-state">
+                  <i class="bi bi-file-earmark-pdf"></i>
+                  <p>No papers yet</p>
+                  <span>Upload your first PDF to get started</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Analysis Result -->
+        <div id="analysisResult" class="result-card d-none">
+          <div class="result-card-header">
+            <span><i class="bi bi-card-text me-2"></i><span id="analysisTitle">Analysis Result</span></span>
+            <div class="d-flex gap-2">
+              <button class="btn-outline-act" onclick="copyResult('analysisContent')"><i class="bi bi-copy me-1"></i>Copy</button>
+              <button class="btn-outline-act" onclick="exportElementText('analysisContent','analysis.md')"><i class="bi bi-download me-1"></i>Export</button>
+            </div>
+          </div>
+          <div class="result-card-body">
+            <div id="analysisContent" class="markdown-output"></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         PANEL: LITERATURE REVIEW
+    ═══════════════════════════════════════════════════════════════ -->
+    <div id="panel-review" class="panel panel-scroll">
+      <div class="panel-inner">
+
+        <div class="panel-header-row">
+          <div>
+            <h2 class="panel-title">Literature Review</h2>
+            <p class="panel-desc">AI-synthesised review from your uploaded papers</p>
+          </div>
+        </div>
+
+        <div class="tool-card mb-4">
+          <div class="tool-card-header"><i class="bi bi-sliders me-2"></i>Configuration</div>
+          <div class="tool-card-body">
+            <div class="config-grid">
+              <div class="config-field grow-2">
+                <label>Research Topic <span class="required">*</span></label>
+                <input type="text" id="reviewTopic" class="field-input" placeholder="e.g. Deep learning for medical image segmentation" />
+              </div>
+              <div class="config-field">
+                <label>Citation Style</label>
+                <select id="reviewStyle" class="field-select">
+                  <option value="APA">APA 7th Edition</option>
+                  <option value="MLA">MLA 9th Edition</option>
+                  <option value="Chicago">Chicago 17th</option>
+                  <option value="IEEE">IEEE</option>
+                  <option value="Harvard">Harvard</option>
+                  <option value="Vancouver">Vancouver</option>
+                </select>
+              </div>
+            </div>
+            <div class="papers-info-row" id="reviewPapersInfo">
+              <i class="bi bi-info-circle me-1"></i>
+              <span id="reviewPapersCount">0 papers</span> will be used as context
+            </div>
+            <button class="btn-primary-act mt-3" id="reviewBtn" onclick="generateReview()">
+              <i class="bi bi-magic me-2"></i>Generate Literature Review
+            </button>
+          </div>
+        </div>
+
+        <div id="reviewOutput" class="result-card d-none">
+          <div class="result-card-header">
+            <span><i class="bi bi-file-richtext me-2"></i>Generated Review</span>
+            <div class="d-flex gap-2">
+              <button class="btn-outline-act" onclick="copyResult('reviewText')"><i class="bi bi-copy me-1"></i>Copy</button>
+              <button class="btn-outline-act" onclick="exportElementText('reviewText','literature_review.md')"><i class="bi bi-download me-1"></i>Export .md</button>
+            </div>
+          </div>
+          <div class="result-card-body">
+            <div id="reviewText" class="markdown-output"></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         PANEL: CITATIONS
+    ═══════════════════════════════════════════════════════════════ -->
+    <div id="panel-citations" class="panel panel-scroll">
+      <div class="panel-inner">
+
+        <div class="panel-header-row">
+          <div>
+            <h2 class="panel-title">Citation Manager</h2>
+            <p class="panel-desc">Add, format and export academic references</p>
+          </div>
+          <button class="btn-outline-act" onclick="exportCitations()"><i class="bi bi-download me-1"></i>Export All</button>
+        </div>
+
+        <div class="two-col-layout">
+          <div class="col-form">
+            <div class="tool-card">
+              <div class="tool-card-header"><i class="bi bi-plus-circle-fill me-2"></i>Add Citation</div>
+              <div class="tool-card-body">
+                <div class="meta-grid">
+                  <div class="meta-field full-width">
+                    <label>Title <span class="required">*</span></label>
+                    <input type="text" id="citTitle" class="field-input" placeholder="Paper or book title" />
+                  </div>
+                  <div class="meta-field full-width">
+                    <label>Authors</label>
+                    <input type="text" id="citAuthors" class="field-input" placeholder="Last, F. M., & Last, F. M." />
+                  </div>
+                  <div class="meta-field">
+                    <label>Year</label>
+                    <input type="text" id="citYear" class="field-input" placeholder="2024" />
+                  </div>
+                  <div class="meta-field">
+                    <label>Journal / Publisher</label>
+                    <input type="text" id="citJournal" class="field-input" placeholder="Nature, Springer…" />
+                  </div>
+                  <div class="meta-field full-width">
+                    <label>DOI</label>
+                    <input type="text" id="citDOI" class="field-input" placeholder="10.xxxx/xxxxx" />
+                  </div>
+                  <div class="meta-field full-width">
+                    <label>URL</label>
+                    <input type="url" id="citURL" class="field-input" placeholder="https://…" />
+                  </div>
+                  <div class="meta-field full-width">
+                    <label>Citation Style</label>
+                    <select id="citStyle" class="field-select">
+                      <option value="APA">APA 7th</option>
+                      <option value="MLA">MLA</option>
+                      <option value="Chicago">Chicago</option>
+                      <option value="IEEE">IEEE</option>
+                      <option value="Harvard">Harvard</option>
+                      <option value="Vancouver">Vancouver</option>
+                    </select>
+                  </div>
+                </div>
+                <button class="btn-primary-act w-100 mt-3" onclick="addCitation()">
+                  <i class="bi bi-bookmark-plus me-2"></i>Add &amp; Format Citation
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-list">
+            <div class="tool-card h-full">
+              <div class="tool-card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-bookmark-star-fill me-2"></i>Citation Library</span>
+                <span class="counter-badge" id="citationsCount">0 citations</span>
+              </div>
+              <div class="tool-card-body paper-list-body" id="citationsList">
+                <div class="empty-state">
+                  <i class="bi bi-bookmark-star"></i>
+                  <p>No citations yet</p>
+                  <span>Add your first reference using the form</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         PANEL: NOTES
+    ═══════════════════════════════════════════════════════════════ -->
+    <div id="panel-notes" class="panel panel-scroll">
+      <div class="panel-inner">
+
+        <div class="panel-header-row">
+          <div>
+            <h2 class="panel-title">Research Notes</h2>
+            <p class="panel-desc">Capture and organise your research insights</p>
+          </div>
+        </div>
+
+        <div class="two-col-layout">
+          <div class="col-form">
+            <div class="tool-card">
+              <div class="tool-card-header"><i class="bi bi-plus-circle-fill me-2"></i>New Note</div>
+              <div class="tool-card-body">
+                <div class="meta-grid">
+                  <div class="meta-field full-width">
+                    <label>Title</label>
+                    <input type="text" id="noteTitle" class="field-input" placeholder="Note title…" />
+                  </div>
+                  <div class="meta-field full-width">
+                    <label>Content <span class="required">*</span></label>
+                    <textarea id="noteContent" class="field-textarea" rows="8" placeholder="Write your research note, observation, or idea here…"></textarea>
+                  </div>
+                  <div class="meta-field full-width">
+                    <label>Tags</label>
+                    <input type="text" id="noteTags" class="field-input" placeholder="ml, nlp, deep-learning (comma-separated)" />
+                  </div>
+                </div>
+                <button class="btn-primary-act w-100 mt-3" onclick="addNote()">
+                  <i class="bi bi-floppy me-2"></i>Save Note
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-list">
+            <div class="tool-card h-full">
+              <div class="tool-card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-journals me-2"></i>Research Notes</span>
+                <span class="counter-badge" id="notesCount">0 notes</span>
+              </div>
+              <div class="tool-card-body paper-list-body" id="notesList">
+                <div class="empty-state">
+                  <i class="bi bi-sticky"></i>
+                  <p>No notes yet</p>
+                  <span>Start capturing your research insights</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         PANEL: REPORT GENERATOR
+    ═══════════════════════════════════════════════════════════════ -->
+    <div id="panel-report" class="panel panel-scroll">
+      <div class="panel-inner">
+
+        <div class="panel-header-row">
+          <div>
+            <h2 class="panel-title">Report Generator</h2>
+            <p class="panel-desc">Generate structured academic research reports</p>
+          </div>
+        </div>
+
+        <div class="tool-card mb-4">
+          <div class="tool-card-header"><i class="bi bi-sliders me-2"></i>Report Configuration</div>
+          <div class="tool-card-body">
+            <div class="meta-grid">
+              <div class="meta-field full-width">
+                <label>Report Topic <span class="required">*</span></label>
+                <input type="text" id="reportTopic" class="field-input" placeholder="e.g. Transformer architectures in NLP: a 2017–2024 retrospective" />
+              </div>
+            </div>
+            <div class="sections-label">Sections to Include</div>
+            <div class="sections-grid">
+              <label class="section-check"><input type="checkbox" value="introduction" checked /><span>Introduction</span></label>
+              <label class="section-check"><input type="checkbox" value="background" checked /><span>Background &amp; Related Work</span></label>
+              <label class="section-check"><input type="checkbox" value="methodology" checked /><span>Methodology</span></label>
+              <label class="section-check"><input type="checkbox" value="findings" checked /><span>Findings &amp; Results</span></label>
+              <label class="section-check"><input type="checkbox" value="discussion" checked /><span>Discussion</span></label>
+              <label class="section-check"><input type="checkbox" value="conclusion" checked /><span>Conclusion &amp; Future Work</span></label>
+            </div>
+            <button class="btn-primary-act mt-4" id="reportBtn" onclick="generateReport()">
+              <i class="bi bi-magic me-2"></i>Generate Report
+            </button>
+          </div>
+        </div>
+
+        <div id="reportOutput" class="result-card d-none">
+          <div class="result-card-header">
+            <span><i class="bi bi-file-richtext me-2"></i>Generated Report</span>
+            <div class="d-flex gap-2">
+              <button class="btn-outline-act" onclick="copyResult('reportText')"><i class="bi bi-copy me-1"></i>Copy</button>
+              <button class="btn-outline-act" onclick="exportElementText('reportText','research_report.md')"><i class="bi bi-download me-1"></i>Export .md</button>
+            </div>
+          </div>
+          <div class="result-card-body">
+            <div id="reportText" class="markdown-output"></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════════════
+         PANEL: ANALYTICS
+    ═══════════════════════════════════════════════════════════════ -->
+    <div id="panel-analytics" class="panel panel-scroll">
+      <div class="panel-inner">
+
+        <div class="panel-header-row">
+          <div>
+            <h2 class="panel-title">Analytics Dashboard</h2>
+            <p class="panel-desc">Overview of your research workspace</p>
+          </div>
+          <button class="btn-outline-act" onclick="loadAnalytics()"><i class="bi bi-arrow-clockwise me-1"></i>Refresh</button>
+        </div>
+
+        <!-- Stat Cards -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon stat-blue"><i class="bi bi-file-earmark-pdf-fill"></i></div>
+            <div class="stat-body">
+              <div class="stat-value" id="statPapers">0</div>
+              <div class="stat-label">Papers Uploaded</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon stat-purple"><i class="bi bi-bookmark-star-fill"></i></div>
+            <div class="stat-body">
+              <div class="stat-value" id="statCitations">0</div>
+              <div class="stat-label">Citations Saved</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon stat-green"><i class="bi bi-sticky-fill"></i></div>
+            <div class="stat-body">
+              <div class="stat-value" id="statNotes">0</div>
+              <div class="stat-label">Research Notes</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon stat-orange"><i class="bi bi-chat-dots-fill"></i></div>
+            <div class="stat-body">
+              <div class="stat-value" id="statChats">0</div>
+              <div class="stat-label">Chat Turns</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="charts-grid">
+          <div class="tool-card">
+            <div class="tool-card-header"><i class="bi bi-bar-chart-fill me-2"></i>Papers by Publication Year</div>
+            <div class="tool-card-body chart-body">
+              <canvas id="yearChart"></canvas>
+            </div>
+          </div>
+          <div class="tool-card">
+            <div class="tool-card-header"><i class="bi bi-clock-history me-2"></i>Recently Uploaded</div>
+            <div class="tool-card-body" id="recentPapers">
+              <div class="empty-state"><i class="bi bi-file-earmark-pdf"></i><p>No papers yet</p></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Activity Feed -->
+        <div class="tool-card mt-4">
+          <div class="tool-card-header"><i class="bi bi-activity me-2"></i>Workspace Summary</div>
+          <div class="tool-card-body" id="workspaceSummary">
+            <div class="summary-row"><span class="summary-key">Total papers analysed</span><span class="summary-val" id="sumPapers">0</span></div>
+            <div class="summary-row"><span class="summary-key">Citations formatted</span><span class="summary-val" id="sumCitations">0</span></div>
+            <div class="summary-row"><span class="summary-key">Notes captured</span><span class="summary-val" id="sumNotes">0</span></div>
+            <div class="summary-row"><span class="summary-key">Chat interactions</span><span class="summary-val" id="sumChats">0</span></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- /main-content -->
+</div><!-- /wrapper -->
+
+<!-- Toast Container -->
+<div id="toastContainer" class="toast-container"></div>
+
+<!-- Inline progress bar for AI tasks (no blocking overlay) -->
+<div id="taskProgress" class="task-progress d-none">
+  <div class="task-progress-bar"></div>
+  <span id="taskProgressText">Processing…</span>
+  <button class="task-progress-close" onclick="hideProgress()"><i class="bi bi-x"></i></button>
+</div>
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
